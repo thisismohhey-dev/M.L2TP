@@ -148,11 +148,38 @@ export function generateIconPng(outPath: string): void {
   }
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, encodePng(size, size, pixels));
+  const pngBuffer = encodePng(size, size, pixels);
+  fs.writeFileSync(outPath, pngBuffer);
+}
+
+/**
+ * Wraps a 256x256 PNG inside a standard Windows .ico container (supported on Win7/10/11).
+ */
+export function generateIconIco(pngPath: string, icoPath: string): void {
+  const pngData = fs.readFileSync(pngPath);
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type: 1 = icon
+  header.writeUInt16LE(1, 4); // image count
+
+  const entry = Buffer.alloc(16);
+  entry[0] = 0; // width 256 -> 0
+  entry[1] = 0; // height 256 -> 0
+  entry[2] = 0; // palette count
+  entry[3] = 0; // reserved
+  entry.writeUInt16LE(1, 4); // color planes
+  entry.writeUInt16LE(32, 6); // bits per pixel
+  entry.writeUInt32LE(pngData.length, 8); // image size
+  entry.writeUInt32LE(6 + 16, 12); // offset to image data
+
+  fs.mkdirSync(path.dirname(icoPath), { recursive: true });
+  fs.writeFileSync(icoPath, Buffer.concat([header, entry, pngData]));
 }
 
 if (import.meta.main) {
-  const out = path.join(process.cwd(), 'assets', 'icon.png');
-  generateIconPng(out);
-  console.log(`Generated ${out}`);
+  const outPng = path.join(process.cwd(), 'assets', 'icon.png');
+  const outIco = path.join(process.cwd(), 'assets', 'icon.ico');
+  generateIconPng(outPng);
+  generateIconIco(outPng, outIco);
+  console.log(`Generated ${outPng} and ${outIco}`);
 }

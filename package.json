@@ -2,7 +2,8 @@
   "name": "m-l2tp",
   "productName": "M.L2TP",
   "version": "1.0.0",
-  "description": "M.L2TP — Compact terminal-inspired L2TP VPN manager built with Bun, Electron, SQLite, Drizzle ORM & Clean Architecture",
+  "description": "M.L2TP — Compact L2TP/IPsec VPN manager built with Bun, Electron, SQLite, Drizzle ORM & Clean Architecture",
+  "author": "Mohsen Heydari <https://github.com/thisismohhey-dev>",
   "main": "dist/main/index.cjs",
   "type": "module",
   "trustedDependencies": ["electron"],
@@ -10,6 +11,7 @@
     "build": "bun run scripts/build.ts",
     "dev": "bun run scripts/build.ts && electron .",
     "start": "electron .",
+    "dist": "bun run scripts/build.ts && electron-builder --win nsis",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
@@ -28,6 +30,7 @@
     "@types/sql.js": "^1.4.9",
     "drizzle-kit": "^0.30.6",
     "electron": "^35.1.5",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.8.2"
   }
 }

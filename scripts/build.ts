@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { generateIconPng } from './generate-icon';
+import { generateIconIco, generateIconPng } from './generate-icon';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
@@ -14,8 +14,12 @@ async function build(): Promise<void> {
   fs.mkdirSync(path.join(distDir, 'wasm'), { recursive: true });
 
   const iconPngPath = path.join(root, 'assets', 'icon.png');
+  const iconIcoPath = path.join(root, 'assets', 'icon.ico');
   if (!fs.existsSync(iconPngPath)) {
     generateIconPng(iconPngPath);
+  }
+  if (!fs.existsSync(iconIcoPath)) {
+    generateIconIco(iconPngPath, iconIcoPath);
   }
 
   // 1. Build Electron Main Process

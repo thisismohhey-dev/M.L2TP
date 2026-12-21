@@ -1,0 +1,40 @@
+appId: dev.thisismohhey.ml2tp
+productName: M.L2TP
+copyright: "Copyright © 2026 Mohsen Heydari"
+npmRebuild: false
+
+directories:
+  output: release
+  buildResources: assets
+
+files:
+  - dist/**/*
+  - package.json
+  - "!node_modules/**"
+  - "!data/**"
+  - "!**/*.db"
+  - "!**/*.db-*"
+  - "!**/*.map"
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: assets/icon.ico
+  artifactName: "M.L2TP-Setup-${version}.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: M.L2TP
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
