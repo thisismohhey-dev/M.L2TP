@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M.L2TP</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[#07090d] text-slate-100 h-screen w-screen overflow-hidden">
+  <div id="app" class="relative flex flex-col h-full w-full bg-[#07090d] border border-white/[0.08] overflow-hidden">
+
+    <!-- Top Draggable Titlebar -->
+    <header class="app-drag relative z-30 flex items-center justify-between px-5 pt-4 pb-2 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#7B74FF] to-[#5850EC] flex items-center justify-center shadow-[0_4px_14px_rgba(116,107,255,0.45)]">
+          <i data-lucide="shield" class="w-4 h-4 text-white fill-white/20"></i>
+        </div>
+        <span class="text-[16px] font-bold tracking-tight text-white">M.L2TP</span>
+      </div>
+
+      <div class="app-no-drag flex items-center gap-1.5">
+        <button id="btn-header-badge" title="Switch to Servers" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#7B74FF] to-[#635BFF] text-white text-[11px] font-semibold shadow-[0_4px_14px_rgba(116,107,255,0.35)] hover:brightness-110 active:scale-95 transition">
+          <i data-lucide="zap" class="w-3 h-3 fill-white"></i>
+          <span>L2TP</span>
+        </button>
+        <button id="btn-pin" title="Always on Top [t]" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btn-min" title="Minimize" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btn-close" title="Close" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main class="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+
+      <!-- ==================== VIEW 1: HOME ==================== -->
+      <section id="view-home" class="animate-view flex-1 min-h-0 flex flex-col">
+
+        <!-- Status Pill + 3 Live Metrics -->
+        <div class="relative z-20 flex flex-col items-center pt-3 px-6">
+          <div id="status-pill" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[12px] font-semibold tracking-wide transition-all duration-300 bg-white/[0.07] text-slate-300 border border-white/10">
+            <span id="status-pill-icon" class="inline-flex"><i data-lucide="shield-off" class="w-3.5 h-3.5"></i></span>
+            <span id="status-pill-text">Not Protected</span>
+          </div>
+
+          <!-- Download / Upload / Ping Row -->
+          <div class="grid grid-cols-3 w-full max-w-[310px] mt-5 gap-2 text-center">
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="arrow-down-circle" class="w-4 h-4 text-emerald-400"></i>
+              <span id="metric-down" class="text-[13px] font-semibold text-white tabular-nums">0 KB/s</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="arrow-up-circle" class="w-4 h-4 text-rose-400"></i>
+              <span id="metric-up" class="text-[13px] font-semibold text-white tabular-nums">0 KB/s</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="signal" class="w-4 h-4 text-[#7B74FF]"></i>
+              <span id="metric-ping" class="text-[13px] font-semibold text-white tabular-nums">-- ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Section: Ambient Glow + Dotted World Map + Squircle Power Button + Curved Arch -->
+        <div id="hero-stage" class="hero-glow hero-glow-idle relative flex-1 min-h-[210px] flex flex-col items-center justify-center overflow-hidden mt-2">
+          <!-- Dotted World Map -->
+          <div id="world-map-layer" class="absolute inset-x-0 top-1 bottom-6 text-emerald-200/80 transition-colors duration-500 flex items-center justify-center"></div>
+
+          <!-- Center Squircle Power Button with Halo & Sonar Rings -->
+          <div class="relative z-20 flex items-center justify-center -mt-3">
+            <!-- Sonar rings (shown when connecting / connected) -->
+            <div id="power-sonar-1" class="hidden absolute w-[108px] h-[108px] rounded-[34px] border border-emerald-400/50 animate-sonar pointer-events-none"></div>
+            <div id="power-sonar-2" class="hidden absolute w-[108px] h-[108px] rounded-[34px] border border-[#7B74FF]/50 animate-sonar-delay pointer-events-none"></div>
+
+            <!-- Spinning ring while dialing -->
+            <div id="power-dial-ring" class="hidden absolute w-[114px] h-[114px] rounded-[36px] border-2 border-transparent border-t-[#7B74FF] border-r-emerald-400 animate-spin-slow pointer-events-none"></div>
+
+            <!-- Outer dark translucent squircle bezel (matches Images 2, 3, 4) -->
+            <div class="w-[104px] h-[104px] rounded-[32px] bg-[#0b1215]/75 backdrop-blur-md border border-white/[0.08] flex items-center justify-center shadow-[0_14px_40px_rgba(0,0,0,0.65)]">
+              <button id="btn-power" title="Connect / Disconnect [Enter]" class="power-btn w-[72px] h-[72px] rounded-[22px] flex items-center justify-center text-white cursor-pointer">
+                <i data-lucide="power" class="w-8 h-8 stroke-[2.2]"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Exit IP & Session Timer Pill -->
+          <div class="relative z-20 mt-4 flex items-center gap-2 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/[0.08] text-[11px] text-slate-300">
+            <span id="home-exit-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span id="home-exit-text" class="max-w-[205px] truncate">Detecting exit IP...</span>
+            <span class="text-white/20">·</span>
+            <span id="home-uptime" class="font-mono text-[#9b96ff] tabular-nums">00:00:00</span>
+          </div>
+
+          <!-- Signature Curved Arch Divider at Bottom of Hero -->
+          <svg viewBox="0 0 420 44" preserveAspectRatio="none" class="absolute bottom-0 inset-x-0 w-full h-[38px] z-10 pointer-events-none">
+            <path d="M0,12 C110,12 155,40 210,40 C265,40 310,12 420,12 L420,44 L0,44 Z" fill="#07090d"/>
+          </svg>
+        </div>
+
+        <!-- Inline Error Banner (only shown on connection error) -->
+        <div id="home-error-banner" class="hidden mx-5 mb-2 px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0 text-rose-400"></i>
+            <span id="home-error-text" class="truncate"></span>
+          </div>
+          <button id="btn-dismiss-error" class="text-rose-300 hover:text-white shrink-0">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Circular Flag Carousel + Selected Profile Pill (EXACTLY like Images 2 & 3) -->
+        <div class="relative z-20 px-4 pt-2 pb-4 flex flex-col items-center gap-3.5 shrink-0">
+          <div id="flag-carousel" class="flex items-center justify-center gap-3.5 h-[56px] w-full overflow-hidden"></div>
+
+          <button id="btn-selected-pill" class="group inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#11141c] hover:bg-[#171b26] border border-white/[0.09] text-[12.5px] font-medium text-slate-200 transition active:scale-95">
+            <span id="selected-pill-name" class="max-w-[200px] truncate">No L2TP Profiles</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: SERVER LIST ==================== -->
+      <section id="view-servers" class="hidden animate-view flex-1 min-h-0 flex flex-col px-5 pt-1 pb-3">
+        <!-- Subheader -->
+        <div class="flex items-center justify-between mb-3.5">
+          <button id="btn-servers-back" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <h2 class="text-[15px] font-semibold text-white tracking-tight">Server List</h2>
+          <button id="btn-add-from-list" title="Add L2TP Server [n]" class="w-8 h-8 rounded-full bg-[#7B74FF]/20 hover:bg-[#7B74FF]/35 border border-[#7B74FF]/40 text-[#9c96ff] flex items-center justify-center transition active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Rounded Search Input -->
+        <div class="relative mb-3.5">
+          <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search server, host, region..."
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#11141b] border border-white/[0.08] text-[12.5px] text-white placeholder-slate-500 outline-none focus:border-[#7B74FF]/70 focus:bg-[#141822] transition"
+          />
+        </div>
+
+        <!-- Segmented Pill Switcher (All | Favorites) -->
+        <div class="grid grid-cols-2 p-1 rounded-full bg-[#11141b] border border-white/[0.06] mb-3.5 shrink-0">
+          <button id="tab-all" class="py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 bg-gradient-to-r from-[#7B74FF] to-[#635BFF] text-white shadow-[0_4px_14px_rgba(116,107,255,0.4)]">
+            All Servers
+          </button>
+          <button id="tab-favorites" class="py-1.5 rounded-full text-[12px] font-medium transition-all duration-200 text-slate-400 hover:text-white">
+            Favorites
+          </button>
+        </div>
+
+        <!-- List Label -->
+        <div class="flex items-center justify-between px-1 mb-2 text-[10.5px] font-semibold tracking-wider text-slate-500 uppercase">
+          <span>L2TP / IPSEC NODES</span>
+          <span id="server-count-label">0 SAVED</span>
+        </div>
+
+        <!-- Server Cards -->
+        <div id="server-list-container" class="custom-scroll flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: CONSOLE / TELEMETRY ==================== -->
+      <section id="view-logs" class="hidden animate-view flex-1 min-h-0 flex flex-col px-5 pt-1 pb-3">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[15px] font-semibold text-white tracking-tight flex items-center gap-2">
+            <i data-lucide="terminal" class="w-4 h-4 text-[#7B74FF]"></i>
+            <span>Telemetry &amp; Console</span>
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-refresh-geo" title="Refresh Public IP & Geo [r]" class="px-2.5 py-1 rounded-full bg-[#121620] hover:bg-[#191f2d] border border-white/[0.08] text-[11px] text-slate-300 flex items-center gap-1 transition">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>IP</span>
+            </button>
+            <button id="btn-clear-logs" title="Clear Logs" class="px-2.5 py-1 rounded-full bg-[#121620] hover:bg-rose-500/15 border border-white/[0.08] text-[11px] text-slate-300 hover:text-rose-300 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Telemetry Summary Cards -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3 shrink-0">
+          <div class="p-3 rounded-2xl bg-[#11141b] border border-white/[0.06]">
+            <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mb-1">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>PUBLIC EXIT</span>
+            </div>
+            <div id="tel-ip" class="text-[13px] font-semibold text-white font-mono truncate">--.--.--.--</div>
+            <div id="tel-location" class="text-[11px] text-slate-400 truncate mt-0.5">Detecting...</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#11141b] border border-white/[0.06]">
+            <div class="flex items-center gap-1.5 text-[10.5px] text-slate-400 mb-1">
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-[#7B74FF]"></i>
+              <span>LINK QUALITY</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="tel-quality" class="text-[13px] font-semibold text-emerald-400">PROBING</span>
+              <span id="tel-jitter" class="text-[11px] text-slate-400 font-mono">±--ms</span>
+            </div>
+            <div id="tel-totals" class="text-[11px] text-slate-400 font-mono truncate mt-0.5">RX 0 B · TX 0 B</div>
+          </div>
+        </div>
+
+        <!-- Terminal Log Output -->
+        <div class="flex-1 min-h-0 flex flex-col rounded-2xl bg-[#0b0e14] border border-white/[0.07] overflow-hidden">
+          <div class="px-3 py-2 border-b border-white/[0.05] flex items-center justify-between text-[10.5px] text-slate-500 font-mono">
+            <span>&gt;_ m-l2tp.log (sqlite)</span>
+            <span id="tel-isp" class="truncate max-w-[170px]">ISP: --</span>
+          </div>
+          <div id="log-container" class="custom-scroll flex-1 min-h-0 overflow-y-auto p-3 font-mono text-[11px] space-y-1.5 select-text"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: INFO / ABOUT ME ==================== -->
+      <section id="view-info" class="hidden animate-view flex-1 min-h-0 flex flex-col px-5 pt-1 pb-3 overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between mb-4">
+          <button id="btn-info-back" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <h2 class="text-[15px] font-semibold text-white tracking-tight">About &amp; Info</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-[10.5px] text-slate-400 font-mono">v1.0.0</span>
+        </div>
+
+        <!-- App Hero Card -->
+        <div class="relative rounded-3xl bg-gradient-to-br from-[#141926] to-[#0d1018] border border-white/[0.08] p-5 mb-3.5 overflow-hidden">
+          <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#7B74FF]/20 blur-2xl pointer-events-none"></div>
+          <div class="relative flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#7B74FF] to-[#5850EC] flex items-center justify-center shadow-[0_8px_24px_rgba(116,107,255,0.45)] shrink-0">
+              <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-[17px] font-bold text-white tracking-tight">M.L2TP</h3>
+              <p class="text-[11.5px] text-slate-400 leading-snug mt-0.5">Compact L2TP/IPsec VPN Manager for Windows with live speed, latency &amp; SQLite storage.</p>
+            </div>
+          </div>
+
+          <div class="relative flex flex-wrap gap-1.5 mt-4">
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">Bun</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">Electron</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">SQLite</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">Drizzle ORM</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">Tailwind v4</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-medium text-slate-300">Clean Architecture</span>
+          </div>
+        </div>
+
+        <!-- Author / About Me Card -->
+        <div class="relative rounded-3xl bg-[#11141b] border border-white/[0.08] p-5 mb-3.5 overflow-hidden">
+          <div class="absolute -bottom-8 -left-8 w-28 h-28 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none"></div>
+          <div class="relative">
+            <div class="flex items-center gap-2 text-[10.5px] font-semibold tracking-wider text-emerald-400 uppercase mb-3">
+              <i data-lucide="user" class="w-3.5 h-3.5"></i>
+              <span>About the Developer</span>
+            </div>
+
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#7B74FF] to-emerald-400 p-[2px] shrink-0">
+                <div class="w-full h-full rounded-full bg-[#0d1017] flex items-center justify-center text-[14px] font-bold text-white">
+                  MH
+                </div>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[15px] font-bold text-white leading-tight">Mohsen Heydari</div>
+                <div class="text-[11.5px] text-[#9b96ff] font-mono">@thisismohhey-dev</div>
+              </div>
+            </div>
+
+            <p class="text-[12px] text-slate-300 leading-relaxed mb-4">
+              TypeScript Engineer specializing in NestJS, PostgreSQL &amp; Microservices, with a focus on Banking &amp; Financial Systems. Passionate about clean architecture, developer tools, and sleek desktop experiences.
+            </p>
+
+            <!-- GitHub Profile Link Button -->
+            <button id="btn-open-github" data-url="https://github.com/thisismohhey-dev" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#171c27] hover:bg-[#1e2534] border border-white/[0.1] hover:border-[#7B74FF]/55 text-white transition-all duration-200 active:scale-[0.98] cursor-pointer group">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-white/[0.07] flex items-center justify-center text-white group-hover:bg-[#7B74FF]/25 transition shrink-0">
+                  <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] fill-current" aria-hidden="true">
+                    <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+                  </svg>
+                </span>
+                <div class="text-left min-w-0">
+                  <div class="text-[12.5px] font-semibold text-white">GitHub Profile</div>
+                  <div class="text-[10.5px] text-slate-400 font-mono truncate">github.com/thisismohhey-dev</div>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-slate-400 group-hover:text-[#9b96ff] transition shrink-0"></i>
+            </button>
+
+            <!-- Repository Link -->
+            <button id="btn-open-repo" data-url="https://github.com/thisismohhey-dev/M.L2TP" class="w-full mt-2 flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[#0e121a] hover:bg-[#161b26] border border-white/[0.06] hover:border-emerald-400/40 text-slate-300 transition active:scale-[0.98] cursor-pointer group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="folder-git-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span class="text-[11.5px] font-mono truncate">thisismohhey-dev/M.L2TP</span>
+              </div>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition shrink-0"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Privacy Note -->
+        <div class="rounded-2xl bg-[#0d1118] border border-white/[0.06] px-4 py-3 flex items-start gap-2.5 text-[11px] text-slate-400">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+          <span>All L2TP profiles and credentials are stored strictly locally in your Windows SQLite database (<span class="font-mono text-slate-300">%APPDATA%\M.L2TP</span>). Nothing is uploaded.</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="relative z-30 grid grid-cols-5 items-center px-2 pt-2.5 pb-3.5 bg-[#090c12]/95 border-t border-white/[0.06] shrink-0">
+      <button data-nav="home" class="nav-btn flex flex-col items-center gap-1 text-[#7B74FF] transition">
+        <i data-lucide="home" class="w-[18px] h-[18px]"></i>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+      <button data-nav="servers" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200 transition">
+        <i data-lucide="server" class="w-[18px] h-[18px]"></i>
+        <span class="text-[10px] font-medium">Servers</span>
+      </button>
+      <button data-nav="logs" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200 transition">
+        <i data-lucide="terminal" class="w-[18px] h-[18px]"></i>
+        <span class="text-[10px] font-medium">Console</span>
+      </button>
+      <button data-nav="info" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200 transition">
+        <i data-lucide="info" class="w-[18px] h-[18px]"></i>
+        <span class="text-[10px] font-medium">Info</span>
+      </button>
+      <button id="nav-btn-new" class="flex flex-col items-center gap-1 text-slate-500 hover:text-emerald-400 transition">
+        <i data-lucide="plus-circle" class="w-[18px] h-[18px]"></i>
+        <span class="text-[10px] font-medium">Add New</span>
+      </button>
+    </nav>
+
+    <!-- ==================== ADD / EDIT PROFILE MODAL ==================== -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+      <div class="animate-modal w-full max-w-[390px] rounded-3xl bg-[#11151e] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-[#7B74FF]/20 text-[#8f89ff] flex items-center justify-center">
+              <i data-lucide="shield-plus" class="w-4 h-4"></i>
+            </div>
+            <h3 id="modal-title" class="text-[14px] font-semibold text-white">New L2TP Profile</h3>
+          </div>
+          <button id="btn-close-modal" class="w-7 h-7 rounded-full text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="profile-form" autocomplete="off" class="p-5 space-y-3 max-h-[540px] overflow-y-auto custom-scroll">
+          <input type="hidden" id="field-id" />
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="col-span-2 block">
+              <span class="block text-[10.5px] font-medium text-slate-400 mb-1">PROFILE NAME *</span>
+              <input id="field-name" type="text" required maxlength="48" placeholder="UK London 01"
+                class="w-full px-3 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+            </label>
+            <label class="block">
+              <span class="block text-[10.5px] font-medium text-slate-400 mb-1">REGION</span>
+              <select id="field-region"
+                class="w-full px-2.5 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white outline-none focus:border-[#7B74FF] transition">
+                <option value="GB">GB</option>
+                <option value="DE">DE</option>
+                <option value="NL">NL</option>
+                <option value="US">US</option>
+                <option value="CA">CA</option>
+                <option value="JP">JP</option>
+                <option value="NO">NO</option>
+                <option value="FR">FR</option>
+                <option value="FI">FI</option>
+                <option value="AU">AU</option>
+                <option value="TR">TR</option>
+                <option value="SG">SG</option>
+                <option value="SE">SE</option>
+                <option value="CH">CH</option>
+                <option value="EU">EU</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="block">
+            <span class="block text-[10.5px] font-medium text-slate-400 mb-1">SERVER ADDRESS (IP / HOST) *</span>
+            <input id="field-server" type="text" required placeholder="185.220.101.4 or vpn.domain.com"
+              class="w-full px-3 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white font-mono placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+          </label>
+
+          <label class="block">
+            <span class="block text-[10.5px] font-medium text-slate-400 mb-1">PRE-SHARED KEY (IPsec PSK) *</span>
+            <div class="relative">
+              <input id="field-psk" type="password" required placeholder="IPsec shared secret"
+                class="w-full pl-3 pr-10 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white font-mono placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+              <button type="button" data-toggle-secret="field-psk" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="block text-[10.5px] font-medium text-slate-400 mb-1">USERNAME *</span>
+              <input id="field-username" type="text" required placeholder="vpnuser"
+                class="w-full px-3 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+            </label>
+            <label class="block">
+              <span class="block text-[10.5px] font-medium text-slate-400 mb-1">PASSWORD *</span>
+              <div class="relative">
+                <input id="field-password" type="password" required placeholder="••••••••"
+                  class="w-full pl-3 pr-9 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+                <button type="button" data-toggle-secret="field-password" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 items-end">
+            <label class="block">
+              <span class="block text-[10.5px] font-medium text-slate-400 mb-1">CUSTOM DNS (OPT)</span>
+              <input id="field-dns" type="text" placeholder="1.1.1.1"
+                class="w-full px-3 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] text-[12.5px] text-white font-mono placeholder-slate-600 outline-none focus:border-[#7B74FF] transition" />
+            </label>
+            <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#090c12] border border-white/[0.08] cursor-pointer h-[37px]">
+              <input id="field-split" type="checkbox" class="accent-[#7B74FF] w-3.5 h-3.5 rounded" />
+              <span class="text-[12px] text-slate-300">Split Tunnel</span>
+            </label>
+          </div>
+
+          <div id="form-error" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11.5px]"></div>
+
+          <div class="flex items-center gap-2.5 pt-2">
+            <button type="button" id="btn-cancel-modal" class="flex-1 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-slate-300 text-[12.5px] font-medium transition">
+              Cancel
+            </button>
+            <button type="submit" id="btn-save-modal" class="flex-1 py-2.5 rounded-full bg-gradient-to-r from-[#7B74FF] to-[#5B52F5] hover:brightness-110 text-white text-[12.5px] font-semibold shadow-[0_6px_20px_rgba(116,107,255,0.4)] active:scale-95 transition">
+              Save Profile
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== CONFIRM DELETE MODAL ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="animate-modal w-full max-w-[320px] rounded-3xl bg-[#11151e] border border-white/[0.1] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
+        <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-3">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-[15px] font-semibold text-white mb-1">Delete L2TP Server?</h3>
+        <p id="confirm-text" class="text-[12px] text-slate-400 leading-relaxed mb-5"></p>
+        <div class="flex items-center gap-2.5">
+          <button id="btn-confirm-cancel" class="flex-1 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-slate-300 text-[12px] font-medium transition">
+            Cancel
+          </button>
+          <button id="btn-confirm-ok" class="flex-1 py-2 rounded-full bg-rose-500 hover:bg-rose-400 text-white text-[12px] font-semibold shadow-[0_6px_18px_rgba(244,63,94,0.35)] transition">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
